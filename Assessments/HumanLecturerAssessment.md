@@ -19,3 +19,29 @@
 ## Task 4
 - Awarded: 2b
 - Commentary: many great visualisations; appreciate boxplots with outliers - look up violin plots, they add a layer of information to boxplot; good usage of statistical tests; also look up parametrical vs. non-parametrical tests
+
+# Week 04 Requirements
+- Awarded: 5b out of 5b
+- Commentary: Breakdown below
+
+## Task 1
+- Awarded: 5b
+- Commentary: nicely intricate network with a lot of steps; I like that extraction is the part that is given extra attention (via the feedback loop) and has deterministic quote check; appreciate the mermaid diagram; topic clustering for duplicate/conflict/blacklist resolution is nice, appreciate that it came from a convoluted re-iteration; careful about restring input file extensions - you might skip important files in a different corpus; Findings and Limits sections are nice - it makes sense that 'wont' is unused because it is basically replaced by the blacklist; extra features of output document I appreciate - generation remark, overview, classification to functional/..., first mention (a unique one), priority justification (e.g. 'mentioned in 4 documents'), quotations of source documents; addition of analysis.txt is nice, priority distribution implies that you managed to keep "must" at reasonable levels; enlisting TF-IDF + cosine is cool; explicit deterministic guard to paragraph length is nice; nice that you employ several defense mechanisms against hallucinations (or 'bullshit', as the 'ChatGPT is bullshit' paper states); the ability to resume processing from any step is great; explicit benchmarking of models for extraction is cool; overall a thought-trough elaborate creation
+- Breakdown:
+
+| SPEC | IS_MET | POINTS | COMMENTARY |
+|---|---|---|---|
+| ANS1. At least 3 agentic (LLM-invoking) nodes | Yes | 0.4 | |
+| ANS2. At least 1 deterministic (non-AI) node | Yes | 0.4 | |
+| ANS3. At least 1 feedback loop | Yes | 0.4 | |
+| ANS4. At least 3 different LLM models | Yes | 0.4 | |
+| ANS5. Implemented in Python's LangGraph framework | Yes | 0.4 | |
+| OS1. Single structured document | Yes | 0.33 | |
+| OS2. Unique identification of each requirement | Yes | 0.33 | |
+| OS3. No (semantically) duplicate requirements | Yes | 0.33 | |
+| OS4. Tracing - for each requirement, from which input documents was it derived? | Yes | 0.33 | |
+| OS5. Each requirement should have a short descriptive name and a paragraph-long explanation | Yes | 0.33 | |
+| OS6. Each requirement should have assigned its priority; priority scale should be explained in the document | Yes | 0 | |
+| OS7. Consistency across requirements - consistent language and vocabulary, no semantically contradictive/conflicting requirements | Yes | 0.33 | |
+| OS8. Completeness - Make sure not to ignore requirements from the input documents | Yes | 0.33 | |
+| OS9. Blacklist - if an identified requirement is discarded because it is confiting, or nonsensical, it should also be recorded in separate section with explanation why it was discarded | Yes | 0.33 | |
