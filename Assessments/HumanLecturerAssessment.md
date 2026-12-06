@@ -45,3 +45,19 @@
 | OS7. Consistency across requirements - consistent language and vocabulary, no semantically contradictive/conflicting requirements | Yes | 0.33 | |
 | OS8. Completeness - Make sure not to ignore requirements from the input documents | Yes | 0.33 | |
 | OS9. Blacklist - if an identified requirement is discarded because it is confiting, or nonsensical, it should also be recorded in separate section with explanation why it was discarded | Yes | 0.33 | |
+
+# Week 05 Designing
+- Awarded: 5b out of 5b
+- Commentary: Breakdown below
+
+## Task 1
+- Awarded: 1.5b
+- Commentary: nice exploration in detail with a lot of additional questions; great that everything is prefaced with a detailed and structured analysis resulting in traceable artifacts
+
+## Task 2
+- Awarded: 1.5b
+- Commentary: many thoughtful reiterations; I'd like to highlight de-duplication, keeping it short, and the explicit requirement of Mermaid diagrams; very nice, detailed, and structured ADR; both acceptance and rejection reasons are explicitly communicated - I would prefer the rejection reasonings near the 'Options considered' section; glossary is a nice touch as is the scoring matrix (Comparison) - it would have been even greater with reasoning for each score (e.g. why is 'Bussiness rules correct' value 2 for Microservices) to enable easier revisions
+
+## Task 3
+- Awarded: 2b
+- Commentary: great that the skill(s) enabled you to achieve result of the same quality much faster; an interesting metrics would also be explicit prompt count and typed character/word count in the table; the shortcomings of the output and flow (you miss questions being asked) can be mitigated by refining the skill(s); splitting the required skill into several fine-grained skills is a great idea; I appreciate additional materials for each skill, especially the runnable code that is also used for validation of the output (just great); the skills nicely feature the required workflow and quality checks; if some istructions are ignored (such as asking the user at some point), you try communicating them differently; the habit of storing completed (complex) tasks/sessions as skills and reusing them can help you create your own personal toolbox you can rely on
