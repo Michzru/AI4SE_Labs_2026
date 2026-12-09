@@ -16,28 +16,38 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-
 package org.apache.commons.csv;
 
 import java.io.IOException;
-import java.io.StringReader;
+import java.io.Reader;
 
 /**
- * A {@link StringReader} that hands out one character per call and never reports itself ready, like a socket or a pipe that delivers data in chunks.
+ * A reader that returns at most a fixed number of characters per read call.
  */
-final class ChunkedReader extends StringReader {
+final class ChunkedReader extends Reader {
 
-    ChunkedReader(final String content) {
-        super(content);
+    private final String data;
+    private final int chunk;
+    private int pos;
+
+    ChunkedReader(final String data, final int chunk) {
+        this.data = data;
+        this.chunk = chunk;
     }
 
     @Override
-    public int read(final char[] buf, final int offset, final int length) throws IOException {
-        return length <= 0 ? 0 : super.read(buf, offset, 1);
+    public void close() {
+        // nothing to release
     }
 
     @Override
-    public boolean ready() {
-        return false;
+    public int read(final char[] cbuf, final int off, final int len) throws IOException {
+        if (pos >= data.length()) {
+            return -1;
+        }
+        final int n = Math.min(Math.min(chunk, len), data.length() - pos);
+        data.getChars(pos, pos + n, cbuf, off);
+        pos += n;
+        return n;
     }
 }

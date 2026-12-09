@@ -1,0 +1,8 @@
+[ERROR] Unexpected count for UNAPPROVED, limit is [0,0].  Count: 11
+[ERROR] Failed to execute goal org.apache.rat:apache-rat-plugin:0.18:check (rat-check) on project commons-csv: Counter(s) UNAPPROVED exceeded minimum or maximum values. See RAT report in: '/Users/zrutix/Seafile/Home Cloud/Z1/ai_sof_eng/AI4SE_Labs_2026/Bonus_01_UnitTests/commons-csv/target/rat.txt'. -> [Help 1]
+================ METRICS ================
+Branch coverage: n/a
+Mutation score: n/a
+
+| Class | Branch cov. | Mutation score |
+|---|---|---|

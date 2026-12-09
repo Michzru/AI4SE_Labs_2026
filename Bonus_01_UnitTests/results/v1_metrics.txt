@@ -1,0 +1,20 @@
+[INFO] Tests run: 307, Failures: 0, Errors: 0, Skipped: 0
+================ METRICS ================
+Branch coverage: 900/906 = 99.34 %
+Mutation score:  903/925 = 97.62 %
+Sum (Branch % + Mutation %): 196.96
+
+| Class | Branch cov. | Mutation score |
+|---|---|---|
+| CSVException | – | – |
+| CSVFormat | 458/459 (99.8 %) | 437/448 (97.5 %) |
+| CSVParser | 116/118 (98.3 %) | 115/116 (99.1 %) |
+| CSVPrinter | 51/51 (100.0 %) | 81/81 (100.0 %) |
+| CSVRecord | 36/36 (100.0 %) | 46/46 (100.0 %) |
+| CloseableUtils | 2/2 (100.0 %) | 6/6 (100.0 %) |
+| Constants | – | – |
+| DuplicateHeaderMode | – | – |
+| ExtendedBufferedReader | 85/86 (98.8 %) | 91/94 (96.8 %) |
+| Lexer | 152/154 (98.7 %) | 125/132 (94.7 %) |
+| QuoteMode | – | – |
+| Token | – | 2/2 (100.0 %) |

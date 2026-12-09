@@ -16,35 +16,74 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-
 package org.apache.commons.csv;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.api.Test;
 
 /**
  * Tests {@link Token}.
  */
 class TokenTest {
 
-    @ParameterizedTest
-    @EnumSource(Token.Type.class)
-    void testToString(final Token.Type type) {
-        // Should never blow up
+    @Test
+    void testDefaultState() {
         final Token token = new Token();
-        final String resetName = Token.Type.INVALID.name();
-        assertTrue(token.toString().contains(resetName));
+        assertEquals(Token.Type.INVALID, token.type);
+        assertEquals(0, token.content.length());
+        assertFalse(token.isReady);
+        assertFalse(token.isQuoted);
+        assertFalse(token.isEscaped);
+    }
+
+    @Test
+    void testResetClearsEverything() {
+        final Token token = new Token();
+        token.type = Token.Type.EOF;
+        token.content.append("abc");
+        token.isReady = true;
+        token.isQuoted = true;
+        token.isEscaped = true;
         token.reset();
-        assertTrue(token.toString().contains(resetName));
-        token.type = null;
-        assertFalse(token.toString().isEmpty());
+        assertEquals(Token.Type.INVALID, token.type);
+        assertEquals("", token.content.toString());
+        assertFalse(token.isReady);
+        assertFalse(token.isQuoted);
+        assertFalse(token.isEscaped);
+    }
+
+    @Test
+    void testResetKeepsSameBuilder() {
+        final Token token = new Token();
+        final StringBuilder content = token.content;
+        content.append("x");
         token.reset();
-        token.type = type;
-        assertTrue(token.toString().contains(type.name()));
-        token.content.setLength(1000);
-        assertTrue(token.toString().contains(type.name()));
+        assertTrue(content == token.content);
+    }
+
+    @Test
+    void testToString() {
+        final Token token = new Token();
+        assertEquals("INVALID []", token.toString());
+        token.type = Token.Type.TOKEN;
+        token.content.append("abc");
+        assertEquals("TOKEN [abc]", token.toString());
+        token.type = Token.Type.EORECORD;
+        assertEquals("EORECORD [abc]", token.toString());
+        token.type = Token.Type.COMMENT;
+        assertEquals("COMMENT [abc]", token.toString());
+        token.type = Token.Type.EOF;
+        assertEquals("EOF [abc]", token.toString());
+    }
+
+    @Test
+    void testTypeValues() {
+        assertEquals(5, Token.Type.values().length);
+        for (final Token.Type type : Token.Type.values()) {
+            assertEquals(type, Token.Type.valueOf(type.name()));
+        }
     }
 }

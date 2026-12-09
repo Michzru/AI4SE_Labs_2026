@@ -16,78 +16,180 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-
 package org.apache.commons.csv;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.Closeable;
 import java.io.IOException;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import org.apache.commons.csv.CleanupTestSupport.TestInputStream;
 import org.junit.jupiter.api.Test;
 
 /**
- * Tests the internal cleanup contract's null handling and preservation of existing failures.
+ * Tests {@link CloseableUtils}.
  */
 class CloseableUtilsTest {
-    @Test
-    void testCloseSuppressingNullFailureDoesNotClose() {
-        final TestInputStream input = new TestInputStream("");
-        assertThrows(NullPointerException.class, () -> CloseableUtils.closeSuppressing(input, null));
-        assertEquals(0, input.closeCount);
+
+    /** Records close calls and optionally throws on close. */
+    private static final class RecordingCloseable implements Closeable {
+        private final Throwable toThrow;
+        private int closeCount;
+
+        RecordingCloseable(final Throwable toThrow) {
+            this.toThrow = toThrow;
+        }
+
+        @Override
+        public void close() throws IOException {
+            closeCount++;
+            if (toThrow instanceof IOException) {
+                throw (IOException) toThrow;
+            }
+            if (toThrow instanceof RuntimeException) {
+                throw (RuntimeException) toThrow;
+            }
+            if (toThrow instanceof Error) {
+                throw (Error) toThrow;
+            }
+        }
     }
 
     @Test
-    void testCloseSuppressingNullResource() {
-        final IOException failure = new IOException("primary");
+    void testCloseSuppressingNullFailure() {
+        final RecordingCloseable closeable = new RecordingCloseable(null);
+        final NullPointerException e = assertThrows(NullPointerException.class, () -> CloseableUtils.closeSuppressing(closeable, null));
+        assertEquals("failure", e.getMessage());
+        assertEquals(0, closeable.closeCount);
+    }
+
+    @Test
+    void testCloseSuppressingClosesAndAddsNothingOnSuccess() {
+        final RecordingCloseable closeable = new RecordingCloseable(null);
+        final Exception failure = new Exception("f");
+        CloseableUtils.closeSuppressing(closeable, failure);
+        assertEquals(1, closeable.closeCount);
+        assertEquals(0, failure.getSuppressed().length);
+    }
+
+    @Test
+    void testCloseSuppressingNullCloseable() {
+        final Exception failure = new Exception("f");
         CloseableUtils.closeSuppressing(null, failure);
-        assertArrayEquals(new Throwable[0], failure.getSuppressed());
+        assertEquals(0, failure.getSuppressed().length);
     }
 
     @Test
-    void testUseNullActionDoesNotClose() {
-        final TestInputStream input = new TestInputStream("");
-        assertThrows(NullPointerException.class, () -> CloseableUtils.use(input, null));
-        assertEquals(0, input.closeCount);
+    void testCloseSuppressingAddsIoException() {
+        final IOException closeFailure = new IOException("c");
+        final RecordingCloseable closeable = new RecordingCloseable(closeFailure);
+        final Exception failure = new Exception("f");
+        CloseableUtils.closeSuppressing(closeable, failure);
+        assertArrayEquals(new Throwable[] { closeFailure }, failure.getSuppressed());
     }
 
     @Test
-    void testUseNullResourceStillRunsAction() throws IOException {
+    void testCloseSuppressingAddsRuntimeException() {
+        final RuntimeException closeFailure = new IllegalStateException("c");
+        final Exception failure = new Exception("f");
+        CloseableUtils.closeSuppressing(new RecordingCloseable(closeFailure), failure);
+        assertArrayEquals(new Throwable[] { closeFailure }, failure.getSuppressed());
+    }
+
+    @Test
+    void testCloseSuppressingAddsError() {
+        final Error closeFailure = new AssertionError("c");
+        final Exception failure = new Exception("f");
+        CloseableUtils.closeSuppressing(new RecordingCloseable(closeFailure), failure);
+        assertArrayEquals(new Throwable[] { closeFailure }, failure.getSuppressed());
+    }
+
+    @Test
+    void testCloseSuppressingDoesNotSuppressItself() {
+        final IOException same = new IOException("same");
+        final RecordingCloseable closeable = new RecordingCloseable(same);
+        CloseableUtils.closeSuppressing(closeable, same);
+        assertEquals(1, closeable.closeCount);
+        assertEquals(0, same.getSuppressed().length);
+    }
+
+    @Test
+    void testUseNullAction() {
+        final RecordingCloseable closeable = new RecordingCloseable(null);
+        final NullPointerException e = assertThrows(NullPointerException.class, () -> CloseableUtils.use(closeable, null));
+        assertEquals("action", e.getMessage());
+        assertEquals(0, closeable.closeCount);
+    }
+
+    @Test
+    void testUseClosesAfterSuccess() throws IOException {
+        final RecordingCloseable closeable = new RecordingCloseable(null);
         final AtomicInteger calls = new AtomicInteger();
-        CloseableUtils.use(null, resource -> {
-            assertNull(resource);
+        CloseableUtils.use(closeable, c -> {
+            assertSame(closeable, c);
+            assertEquals(0, closeable.closeCount);
             calls.incrementAndGet();
         });
         assertEquals(1, calls.get());
-        final IOException failure = new IOException("primary");
-        assertSame(failure, assertThrows(IOException.class, () -> CloseableUtils.use(null, resource -> {
-            assertNull(resource);
-            throw failure;
-        })));
-        assertArrayEquals(new Throwable[0], failure.getSuppressed());
+        assertEquals(1, closeable.closeCount);
     }
 
     @Test
-    void testUsePreservesExistingSuppressedFailures() {
-        final TestInputStream input = new TestInputStream("");
-        input.closeFailure = new AssertionError("close");
-        final IOException primary = new IOException("primary");
-        final IOException existing = new IOException("existing");
-        primary.addSuppressed(existing);
+    void testUseCloseFailureAfterSuccessPropagates() {
+        final IOException closeFailure = new IOException("close");
+        final RecordingCloseable closeable = new RecordingCloseable(closeFailure);
+        final IOException e = assertThrows(IOException.class, () -> CloseableUtils.use(closeable, c -> { }));
+        assertSame(closeFailure, e);
+        assertEquals(1, closeable.closeCount);
+    }
+
+    @Test
+    void testUseActionIoExceptionClosesAndRethrows() {
+        final IOException actionFailure = new IOException("action");
+        final IOException closeFailure = new IOException("close");
+        final RecordingCloseable closeable = new RecordingCloseable(closeFailure);
+        final IOException e = assertThrows(IOException.class, () -> CloseableUtils.use(closeable, c -> {
+            throw actionFailure;
+        }));
+        assertSame(actionFailure, e);
+        assertEquals(1, closeable.closeCount);
+        assertArrayEquals(new Throwable[] { closeFailure }, e.getSuppressed());
+    }
+
+    @Test
+    void testUseActionRuntimeExceptionClosesAndRethrows() {
+        final RuntimeException actionFailure = new IllegalArgumentException("action");
+        final RecordingCloseable closeable = new RecordingCloseable(null);
+        final IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> CloseableUtils.use(closeable, c -> {
+            throw actionFailure;
+        }));
+        assertSame(actionFailure, e);
+        assertEquals(1, closeable.closeCount);
+        assertEquals(0, e.getSuppressed().length);
+    }
+
+    @Test
+    void testUseActionErrorClosesAndRethrows() {
+        final Error actionFailure = new AssertionError("action");
+        final RecordingCloseable closeable = new RecordingCloseable(null);
+        final AssertionError e = assertThrows(AssertionError.class, () -> CloseableUtils.use(closeable, c -> {
+            throw actionFailure;
+        }));
+        assertSame(actionFailure, e);
+        assertEquals(1, closeable.closeCount);
+    }
+
+    @Test
+    void testUseNullCloseable() throws IOException {
         final AtomicInteger calls = new AtomicInteger();
-        assertSame(primary, assertThrows(IOException.class, () -> CloseableUtils.use(input, resource -> {
-            assertSame(input, resource);
-            assertEquals(0, input.closeCount);
+        CloseableUtils.use(null, c -> {
+            assertTrue(c == null);
             calls.incrementAndGet();
-            throw primary;
-        })));
+        });
         assertEquals(1, calls.get());
-        assertEquals(1, input.closeCount);
-        assertArrayEquals(new Throwable[] {existing, input.closeFailure}, primary.getSuppressed());
     }
 }

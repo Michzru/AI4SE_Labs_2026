@@ -1,0 +1,28 @@
+BR ExtendedBufferedReader.java:303 missed 1/2  } else if (len == EOF) {
+BR CSVParser.java:998 missed 2/6  switch (reusableToken.type) {
+BR Lexer.java:167 missed 1/2  isLastTokenDelimiter = count != EOF;
+BR Lexer.java:224 missed 1/2  return count != EOF;
+BR CSVFormat.java:2991 missed 1/5  switch (quoteModePolicy) {
+
+MU CSVFormat:2414 [SURVIVED] hashCode : Replaced integer multiplication with division || result = prime * result + Arrays.hashCode(headerComments);
+MU CSVFormat:2414 [SURVIVED] hashCode : Replaced integer addition with subtraction || result = prime * result + Arrays.hashCode(headerComments);
+MU CSVFormat:2415 [SURVIVED] hashCode : Replaced integer addition with subtraction || result = prime * result + Arrays.hashCode(headers);
+MU CSVFormat:2416 [SURVIVED] hashCode : Replaced integer addition with subtraction || result = prime * result + Objects.hash(allowMissingColumnNames, autoFl
+MU CSVFormat:2865 [SURVIVED] printWithEscapes : changed conditional boundary || if (pos > start) {
+MU CSVFormat:2886 [SURVIVED] printWithEscapes : changed conditional boundary || if (pos > start) {
+MU CSVFormat:2915 [SURVIVED] printWithEscapes : Replaced integer subtraction with addition || final char[] lookAheadBuffer = new char[delimLength - 1];
+MU CSVFormat:2934 [SURVIVED] printWithEscapes : Replaced integer subtraction with addition || if (!straddling && straddleEscapable && lookAheadCount < delimLength -
+MU CSVFormat:2934 [SURVIVED] printWithEscapes : changed conditional boundary || if (!straddling && straddleEscapable && lookAheadCount < delimLength -
+MU CSVFormat:2940 [SURVIVED] printWithEscapes : changed conditional boundary || if (pos > start) {
+MU CSVFormat:2961 [SURVIVED] printWithEscapes : changed conditional boundary || if (pos > start) {
+MU CSVParser:591 [SURVIVED] <init> : removed call to org/apache/commons/csv/CloseableUtils::closeSuppressing || CloseableUtils.closeSuppressing(reader, failure);
+MU ExtendedBufferedReader:281 [SURVIVED] read : changed conditional boundary || while (len > 0 && len < length) {
+MU ExtendedBufferedReader:288 [SURVIVED] read : changed conditional boundary || if (encoder != null && len > 0) {
+MU ExtendedBufferedReader:291 [SURVIVED] read : changed conditional boundary || if (len > 0) {
+MU Lexer:168 [SURVIVED] isDelimiter : replaced boolean return with true for org/apache/commons/csv/Lexer::isDelimi || return isLastTokenDelimiter;
+MU Lexer:224 [SURVIVED] isEscapeDelimiter : replaced boolean return with true for org/apache/commons/csv/Lexer::is || return count != EOF;
+MU Lexer:382 [SURVIVED] parseEncapsulatedToken : replaced return value with null for org/apache/commons/csv/Lexer: || return token;
+MU Lexer:387 [SURVIVED] parseEncapsulatedToken : replaced return value with null for org/apache/commons/csv/Lexer: || return token;
+MU Lexer:391 [SURVIVED] parseEncapsulatedToken : replaced return value with null for org/apache/commons/csv/Lexer: || return token;
+MU Lexer:408 [SURVIVED] parseEncapsulatedToken : replaced return value with null for org/apache/commons/csv/Lexer: || return token;
+MU Lexer:467 [SURVIVED] parseSimpleToken : replaced return value with null for org/apache/commons/csv/Lexer::parse || return token;

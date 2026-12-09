@@ -16,536 +16,474 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-
 package org.apache.commons.csv;
 
-import static org.apache.commons.csv.Constants.BACKSPACE;
-import static org.apache.commons.csv.Constants.CR;
-import static org.apache.commons.csv.Constants.FF;
-import static org.apache.commons.csv.Constants.LF;
-import static org.apache.commons.csv.Constants.TAB;
-import static org.apache.commons.csv.Token.Type.COMMENT;
-import static org.apache.commons.csv.Token.Type.EOF;
-import static org.apache.commons.csv.Token.Type.EORECORD;
-import static org.apache.commons.csv.Token.Type.TOKEN;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.io.StringReader;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
+ * Tests {@link Lexer}.
  */
 class LexerTest {
 
-    private static void assertContent(final String expectedContent, final Token actualToken) {
-        assertEquals(expectedContent, actualToken.content.toString());
-    }
+    private static final CSVFormat ESCAPE = CSVFormat.DEFAULT.builder().setEscape('\\').get();
+    private static final CSVFormat COMMENT = CSVFormat.DEFAULT.builder().setCommentMarker('#').get();
 
-    private static void assertNextToken(final String expectedContent, final Lexer lexer) throws IOException {
-        assertContent(expectedContent, lexer.nextToken(new Token()));
-    }
-
-    private static void assertNextToken(final Token.Type expectedType, final String expectedContent, final Lexer lexer) throws IOException {
-        final Token actualToken = lexer.nextToken(new Token());
-        assertEquals(expectedType, actualToken.type);
-        assertContent(expectedContent, actualToken);
-    }
-
-    private CSVFormat formatWithEscaping;
-
-    @SuppressWarnings("resource")
-    private Lexer createLexer(final String input, final CSVFormat format) {
+    private static Lexer lexer(final CSVFormat format, final String input) {
         return new Lexer(format, new ExtendedBufferedReader(new StringReader(input)));
     }
 
-    @BeforeEach
-    public void setUp() {
-        formatWithEscaping = CSVFormat.DEFAULT.withEscape('\\');
+    /** Lexes everything and returns "TYPE:content" per token, with a trailing '!' when the token is ready (data at EOF). */
+    private static List<String> lex(final CSVFormat format, final String input) throws IOException {
+        final Lexer lexer = lexer(format, input);
+        final List<String> result = new ArrayList<>();
+        final Token token = new Token();
+        do {
+            token.reset();
+            lexer.nextToken(token);
+            result.add(token.type + ":" + token.content + (token.isReady ? "!" : ""));
+        } while (token.type != Token.Type.EOF && result.size() < 50);
+        return result;
     }
 
-    // simple token with escaping enabled
-    @Test
-    void testBackslashWithEscaping() throws IOException {
-        /*
-         * file: a,\,,b \,,
-         */
-        final String code = "a,\\,,b\\\\\n\\,,\\\nc,d\\\r\ne";
-        final CSVFormat format = formatWithEscaping.withIgnoreEmptyLines(false);
-        assertTrue(format.isEscapeCharacterSet());
-        try (Lexer lexer = createLexer(code, format)) {
-            assertNextToken(TOKEN, "a", lexer);
-            assertNextToken(TOKEN, ",", lexer);
-            assertNextToken(EORECORD, "b\\", lexer);
-            assertNextToken(TOKEN, ",", lexer);
-            assertNextToken(TOKEN, "\nc", lexer);
-            assertNextToken(EORECORD, "d\r", lexer);
-            assertNextToken(EOF, "e", lexer);
-        }
-    }
-
-    // simple token with escaping not enabled
-    @Test
-    void testBackslashWithoutEscaping() throws IOException {
-        /*
-         * file: a,\,,b \,,
-         */
-        final String code = "a,\\,,b\\\n\\,,";
-        final CSVFormat format = CSVFormat.DEFAULT;
-        assertFalse(format.isEscapeCharacterSet());
-        try (Lexer lexer = createLexer(code, format)) {
-            // parser.nextToken(new Token())
-            assertNextToken(TOKEN, "a", lexer);
-            // an unquoted single backslash is not an escape char
-            assertNextToken(TOKEN, "\\", lexer);
-            assertNextToken(TOKEN, "", lexer);
-            assertNextToken(EORECORD, "b\\", lexer);
-            // an unquoted single backslash is not an escape char
-            assertNextToken(TOKEN, "\\", lexer);
-            assertNextToken(TOKEN, "", lexer);
-            assertNextToken(EOF, "", lexer);
-        }
+    private static List<String> list(final String... values) {
+        return Arrays.asList(values);
     }
 
     @Test
-    void testBackspace() throws Exception {
-        try (Lexer lexer = createLexer("character" + BACKSPACE + "NotEscaped", formatWithEscaping)) {
-            assertNextToken("character" + BACKSPACE + "NotEscaped", lexer);
-        }
+    void testSimpleTokens() throws IOException {
+        assertEquals(list("TOKEN:a", "EORECORD:b", "EOF:"), lex(CSVFormat.DEFAULT, "a,b\n"));
+    }
+
+    @Test
+    void testDataAtEof() throws IOException {
+        assertEquals(list("TOKEN:a", "EOF:b!"), lex(CSVFormat.DEFAULT, "a,b"));
+    }
+
+    @Test
+    void testEmptyInput() throws IOException {
+        assertEquals(list("EOF:"), lex(CSVFormat.DEFAULT, ""));
+    }
+
+    @Test
+    void testTrailingDelimiterAtEof() throws IOException {
+        assertEquals(list("TOKEN:a", "EOF:!"), lex(CSVFormat.DEFAULT, "a,"));
+    }
+
+    @Test
+    void testEmptyTokens() throws IOException {
+        assertEquals(list("TOKEN:", "TOKEN:", "EORECORD:", "EOF:"), lex(CSVFormat.DEFAULT, ",,\n"));
+    }
+
+    @Test
+    void testQuotedToken() throws IOException {
+        assertEquals(list("TOKEN:a,b", "EORECORD:c", "EOF:"), lex(CSVFormat.DEFAULT, "\"a,b\",c\n"));
+    }
+
+    @Test
+    void testQuotedTokenFlags() throws IOException {
+        final Lexer lexer = lexer(CSVFormat.DEFAULT, "\"a\"");
+        final Token token = new Token();
+        lexer.nextToken(token);
+        assertTrue(token.isQuoted);
+        assertTrue(token.isReady);
+        assertFalse(token.isEscaped);
+        assertEquals(Token.Type.EOF, token.type);
+    }
+
+    @Test
+    void testQuotedTokenEndsWithEol() throws IOException {
+        assertEquals(list("EORECORD:a", "EOF:"), lex(CSVFormat.DEFAULT, "\"a\"\n"));
+        assertEquals(list("EORECORD:a", "EOF:"), lex(CSVFormat.DEFAULT, "\"a\"\r\n"));
+    }
+
+    @Test
+    void testDoubledQuoteInsideQuotedToken() throws IOException {
+        assertEquals(list("EOF:a\"b!"), lex(CSVFormat.DEFAULT, "\"a\"\"b\""));
+        assertEquals(list("EOF:\"!"), lex(CSVFormat.DEFAULT, "\"\"\"\""));
+    }
+
+    @Test
+    void testEmbeddedNewlineInQuotedToken() throws IOException {
+        assertEquals(list("EORECORD:a\nb", "EOF:"), lex(CSVFormat.DEFAULT, "\"a\nb\"\n"));
+    }
+
+    @Test
+    void testWhitespaceAfterClosingQuoteIsSkipped() throws IOException {
+        assertEquals(list("TOKEN:a", "EOF:b!"), lex(CSVFormat.DEFAULT, "\"a\" \t ,b"));
+    }
+
+    @Test
+    void testInvalidCharacterAfterClosingQuote() {
+        final CSVException e = assertThrows(CSVException.class, () -> lex(CSVFormat.DEFAULT, "\"a\"x,b"));
+        assertEquals("Invalid character between encapsulated token and delimiter at line: 1, position: 4", e.getMessage());
+    }
+
+    @Test
+    void testTrailingDataIsAppended() throws IOException {
+        final CSVFormat format = CSVFormat.DEFAULT.builder().setTrailingData(true).get();
+        assertEquals(list("TOKEN:axy", "EOF:b!"), lex(format, "\"a\"xy,b"));
+    }
+
+    @Test
+    void testUnterminatedQuoteFails() {
+        final CSVException e = assertThrows(CSVException.class, () -> lex(CSVFormat.DEFAULT, "a\n\"abc"));
+        assertEquals("(startline 2) EOF reached before encapsulated token finished", e.getMessage());
+    }
+
+    @Test
+    void testUnterminatedQuoteLenientEof() throws IOException {
+        final CSVFormat format = CSVFormat.DEFAULT.builder().setLenientEof(true).get();
+        assertEquals(list("EOF:abc!"), lex(format, "\"abc"));
+    }
+
+    @Test
+    void testQuoteInsideSimpleTokenIsLiteral() throws IOException {
+        assertEquals(list("EOF:a\"b!"), lex(CSVFormat.DEFAULT, "a\"b"));
+    }
+
+    @Test
+    void testEscapedDelimiterAndSequences() throws IOException {
+        assertEquals(list("EOF:a,b!"), lex(ESCAPE, "a\\,b"));
+        assertEquals(list("EOF:a\nb!"), lex(ESCAPE, "a\\nb"));
+        assertEquals(list("EOF:a\rb!"), lex(ESCAPE, "a\\rb"));
+        assertEquals(list("EOF:a\tb!"), lex(ESCAPE, "a\\tb"));
+        assertEquals(list("EOF:a\bb!"), lex(ESCAPE, "a\\bb"));
+        assertEquals(list("EOF:a\fb!"), lex(ESCAPE, "a\\fb"));
+        assertEquals(list("EOF:a\\b!"), lex(ESCAPE, "a\\\\b"));
+        assertEquals(list("EOF:a\"b!"), lex(ESCAPE, "a\\\"b"));
+    }
+
+    @Test
+    void testEscapedLiteralControlCharacters() throws IOException {
+        assertEquals(list("EOF:a\nb!"), lex(ESCAPE, "a\\\nb"));
+        assertEquals(list("EOF:a\rb!"), lex(ESCAPE, "a\\\rb"));
+        assertEquals(list("EOF:a\fb!"), lex(ESCAPE, "a\\\fb"));
+        assertEquals(list("EOF:a\tb!"), lex(ESCAPE, "a\\\tb"));
+        assertEquals(list("EOF:a\bb!"), lex(ESCAPE, "a\\\bb"));
+    }
+
+    @Test
+    void testEscapeBeforeOrdinaryCharacterIsKept() throws IOException {
+        assertEquals(list("EOF:a\\xb!"), lex(ESCAPE, "a\\xb"));
+    }
+
+    @Test
+    void testEscapeAtEofFails() {
+        final CSVException e = assertThrows(CSVException.class, () -> lex(ESCAPE, "a\\"));
+        assertEquals("EOF while processing escape sequence", e.getMessage());
+    }
+
+    @Test
+    void testEscapeMarksTokenAsEscaped() throws IOException {
+        final Lexer lexer = lexer(ESCAPE, "a\\,b");
+        final Token token = new Token();
+        lexer.nextToken(token);
+        assertTrue(token.isEscaped);
+        final Lexer plain = lexer(ESCAPE, "a\\xb");
+        final Token plainToken = new Token();
+        plain.nextToken(plainToken);
+        assertFalse(plainToken.isEscaped);
+    }
+
+    @Test
+    void testEscapeInsideQuotedToken() throws IOException {
+        assertEquals(list("EOF:a\"b!"), lex(ESCAPE, "\"a\\\"b\""));
+        assertEquals(list("EOF:a\nb!"), lex(ESCAPE, "\"a\\nb\""));
+    }
+
+    @Test
+    void testEscapeEqualToQuoteUsesQuoteSemantics() throws IOException {
+        final CSVFormat format = CSVFormat.DEFAULT.builder().setEscape('"').get();
+        assertEquals(list("EOF:a\"b!"), lex(format, "\"a\"\"b\""));
     }
 
     @Test
     void testComments() throws IOException {
-        // @formatter:off
-        final String code = "first,line,\n" +
-                "second,line,tokenWith#no-comment\n" +
-                "# comment line \n" +
-                "third,line,#no-comment\n" +
-                "# penultimate comment\n" +
-                "# Final comment\n";
-        // @formatter:on
-        final CSVFormat format = CSVFormat.DEFAULT.withCommentMarker('#');
-        try (Lexer lexer = createLexer(code, format)) {
-            assertNextToken(TOKEN, "first", lexer);
-            assertNextToken(TOKEN, "line", lexer);
-            assertNextToken(EORECORD, "", lexer);
-            assertNextToken(TOKEN, "second", lexer);
-            assertNextToken(TOKEN, "line", lexer);
-            assertNextToken(EORECORD, "tokenWith#no-comment", lexer);
-            assertNextToken(COMMENT, "comment line", lexer);
-            assertNextToken(TOKEN, "third", lexer);
-            assertNextToken(TOKEN, "line", lexer);
-            assertNextToken(EORECORD, "#no-comment", lexer);
-            assertNextToken(COMMENT, "penultimate comment", lexer);
-            assertNextToken(COMMENT, "Final comment", lexer);
-            assertNextToken(EOF, "", lexer);
-            assertNextToken(EOF, "", lexer);
-        }
+        assertEquals(list("COMMENT:hello", "EORECORD:a", "EOF:"), lex(COMMENT, "# hello \na\n"));
     }
 
     @Test
-    void testCommentsAndEmptyLines() throws IOException {
-        final String code = "1,2,3,\n" + // 1
-                "\n" + // 1b
-                "\n" + // 1c
-                "a,b x,c#no-comment\n" + // 2
-                "#foo\n" + // 3
-                "\n" + // 4
-                "\n" + // 4b
-                "d,e,#no-comment\n" + // 5
-                "\n" + // 5b
-                "\n" + // 5c
-                "# penultimate comment\n" + // 6
-                "\n" + // 6b
-                "\n" + // 6c
-                "# Final comment\n"; // 7
-        final CSVFormat format = CSVFormat.DEFAULT.withCommentMarker('#').withIgnoreEmptyLines(false);
-        assertFalse(format.getIgnoreEmptyLines(), "Should not ignore empty lines");
-
-        try (Lexer lexer = createLexer(code, format)) {
-            assertNextToken(TOKEN, "1", lexer);
-            assertNextToken(TOKEN, "2", lexer);
-            assertNextToken(TOKEN, "3", lexer);
-            assertNextToken(EORECORD, "", lexer); // 1
-            assertNextToken(EORECORD, "", lexer); // 1b
-            assertNextToken(EORECORD, "", lexer); // 1c
-            assertNextToken(TOKEN, "a", lexer);
-            assertNextToken(TOKEN, "b x", lexer);
-            assertNextToken(EORECORD, "c#no-comment", lexer); // 2
-            assertNextToken(COMMENT, "foo", lexer); // 3
-            assertNextToken(EORECORD, "", lexer); // 4
-            assertNextToken(EORECORD, "", lexer); // 4b
-            assertNextToken(TOKEN, "d", lexer);
-            assertNextToken(TOKEN, "e", lexer);
-            assertNextToken(EORECORD, "#no-comment", lexer); // 5
-            assertNextToken(EORECORD, "", lexer); // 5b
-            assertNextToken(EORECORD, "", lexer); // 5c
-            assertNextToken(COMMENT, "penultimate comment", lexer); // 6
-            assertNextToken(EORECORD, "", lexer); // 6b
-            assertNextToken(EORECORD, "", lexer); // 6c
-            assertNextToken(COMMENT, "Final comment", lexer); // 7
-            assertNextToken(EOF, "", lexer);
-            assertNextToken(EOF, "", lexer);
-        }
+    void testCommentAtEndOfInputWithoutNewline() throws IOException {
+        assertEquals(list("COMMENT:tail", "EOF:"), lex(COMMENT, "#tail"));
     }
 
     @Test
-    void testCR() throws Exception {
-        try (Lexer lexer = createLexer("character" + CR + "NotEscaped", formatWithEscaping)) {
-            assertNextToken("character", lexer);
-            assertNextToken("NotEscaped", lexer);
-        }
-    }
-
-    // From CSV-1
-    @Test
-    void testDelimiterIsWhitespace() throws IOException {
-        final String code = "one\ttwo\t\tfour \t five\t six";
-        try (Lexer lexer = createLexer(code, CSVFormat.TDF)) {
-            assertNextToken(TOKEN, "one", lexer);
-            assertNextToken(TOKEN, "two", lexer);
-            assertNextToken(TOKEN, "", lexer);
-            assertNextToken(TOKEN, "four", lexer);
-            assertNextToken(TOKEN, "five", lexer);
-            assertNextToken(EOF, "six", lexer);
-        }
-    }
-
-    /**
-     * With {@code ignoreSurroundingSpaces} enabled and a multi-character delimiter whose first character is whitespace,
-     * the side-effecting {@link Lexer#isDelimiter(int)} must only be evaluated once per character, otherwise the
-     * delimiter is consumed in the whitespace-skip loop and the empty field at the boundary is dropped.
-     */
-    @Test
-    void testEmptyTokenBeforeWhitespacePrefixedMultiCharacterDelimiter() throws IOException {
-        final CSVFormat format = CSVFormat.DEFAULT.builder().setDelimiter(" |").setIgnoreSurroundingSpaces(true).get();
-        try (Lexer lexer = createLexer(" |a", format)) {
-            assertNextToken(TOKEN, "", lexer);
-            assertNextToken(EOF, "a", lexer);
-        }
-        try (Lexer lexer = createLexer("a | |b", format)) {
-            assertNextToken(TOKEN, "a", lexer);
-            assertNextToken(TOKEN, "", lexer);
-            assertNextToken(EOF, "b", lexer);
-        }
+    void testCommentMarkerOnly() throws IOException {
+        assertEquals(list("EOF:"), lex(COMMENT, "#"));
     }
 
     @Test
-    void testEOFWithoutClosingQuote() throws Exception {
-        final String code = "a,\"b";
-        try (Lexer lexer = createLexer(code, CSVFormat.Builder.create().setLenientEof(true).get())) {
-            assertNextToken(TOKEN, "a", lexer);
-            assertNextToken(EOF, "b", lexer);
-        }
-        try (Lexer lexer = createLexer(code, CSVFormat.Builder.create().setLenientEof(false).get())) {
-            assertNextToken(TOKEN, "a", lexer);
-            assertThrows(IOException.class, () -> lexer.nextToken(new Token()));
-        }
-    }
-
-    @Test // TODO is this correct? Do we expect <esc>BACKSPACE to be unescaped?
-    void testEscapedBackspace() throws Exception {
-        try (Lexer lexer = createLexer("character\\" + BACKSPACE + "Escaped", formatWithEscaping)) {
-            assertNextToken("character" + BACKSPACE + "Escaped", lexer);
-        }
+    void testCommentMarkerNotAtLineStartIsData() throws IOException {
+        assertEquals(list("EOF:a#b!"), lex(COMMENT, "a#b"));
+        assertEquals(list("TOKEN:a", "EOF:#b!"), lex(COMMENT, "a,#b"));
     }
 
     @Test
-    void testEscapedCharacter() throws Exception {
-        try (Lexer lexer = createLexer("character\\aEscaped", formatWithEscaping)) {
-            assertNextToken("character\\aEscaped", lexer);
-        }
-    }
-
-    @Test
-    void testEscapedControlCharacter() throws Exception {
-        // we are explicitly using an escape different from \ here
-        try (Lexer lexer = createLexer("character!rEscaped", CSVFormat.DEFAULT.withEscape('!'))) {
-            assertNextToken("character" + CR + "Escaped", lexer);
-        }
-    }
-
-    @Test
-    void testEscapedControlCharacter2() throws Exception {
-        try (Lexer lexer = createLexer("character\\rEscaped", CSVFormat.DEFAULT.withEscape('\\'))) {
-            assertNextToken("character" + CR + "Escaped", lexer);
-        }
-    }
-
-    @Test
-    void testEscapedCR() throws Exception {
-        try (Lexer lexer = createLexer("character\\" + CR + "Escaped", formatWithEscaping)) {
-            assertNextToken("character" + CR + "Escaped", lexer);
-        }
-    }
-
-    @Test // TODO is this correct? Do we expect <esc>FF to be unescaped?
-    void testEscapedFF() throws Exception {
-        try (Lexer lexer = createLexer("character\\" + FF + "Escaped", formatWithEscaping)) {
-            assertNextToken("character" + FF + "Escaped", lexer);
-        }
-    }
-
-    @Test
-    void testEscapedLF() throws Exception {
-        try (Lexer lexer = createLexer("character\\" + LF + "Escaped", formatWithEscaping)) {
-            assertNextToken("character" + LF + "Escaped", lexer);
-        }
-    }
-
-    @Test
-    void testEscapedMySqlNullValue() throws Exception {
-        // MySQL uses \N to symbolize null values. We have to restore this
-        try (Lexer lexer = createLexer("character\\NEscaped", formatWithEscaping)) {
-            assertNextToken("character\\NEscaped", lexer);
-        }
-    }
-
-    @Test // TODO is this correct? Do we expect <esc>TAB to be unescaped?
-    void testEscapedTab() throws Exception {
-        try (Lexer lexer = createLexer("character\\" + TAB + "Escaped", formatWithEscaping)) {
-            assertNextToken("character" + TAB + "Escaped", lexer);
-        }
-
-    }
-
-    @Test
-    void testEscapingAtEOF() throws Exception {
-        final String code = "escaping at EOF is evil\\";
-        try (Lexer lexer = createLexer(code, formatWithEscaping)) {
-            assertThrows(IOException.class, () -> lexer.nextToken(new Token()));
-        }
-    }
-
-    @Test
-    void testFF() throws Exception {
-        try (Lexer lexer = createLexer("character" + FF + "NotEscaped", formatWithEscaping)) {
-            assertNextToken("character" + FF + "NotEscaped", lexer);
-        }
+    void testNoCommentMarkerTreatsHashAsData() throws IOException {
+        assertEquals(list("EOF:#a!"), lex(CSVFormat.DEFAULT, "#a"));
     }
 
     @Test
     void testIgnoreEmptyLines() throws IOException {
-        // @formatter:off
-        final String code = "first,line,\n" +
-                "\n" +
-                "\n" +
-                "second,line\n" +
-                "\n" +
-                "\n" +
-                "third line \n" +
-                "\n" +
-                "\n" +
-                "last, line \n" +
-                "\n" +
-                "\n" +
-                "\n";
-        // @formatter:on
-        final CSVFormat format = CSVFormat.DEFAULT.withIgnoreEmptyLines();
-        try (Lexer lexer = createLexer(code, format)) {
-            assertNextToken(TOKEN, "first", lexer);
-            assertNextToken(TOKEN, "line", lexer);
-            assertNextToken(EORECORD, "", lexer);
-            assertNextToken(TOKEN, "second", lexer);
-            assertNextToken(EORECORD, "line", lexer);
-            assertNextToken(EORECORD, "third line ", lexer);
-            assertNextToken(TOKEN, "last", lexer);
-            assertNextToken(EORECORD, " line ", lexer);
-            assertNextToken(EOF, "", lexer);
-            assertNextToken(EOF, "", lexer);
+        assertEquals(list("EORECORD:a", "EORECORD:b", "EOF:"), lex(CSVFormat.DEFAULT, "a\n\n\nb\n"));
+        assertEquals(list("EORECORD:a", "EOF:"), lex(CSVFormat.DEFAULT, "a\n\n"));
+    }
+
+    @Test
+    void testKeepEmptyLines() throws IOException {
+        final CSVFormat format = CSVFormat.DEFAULT.builder().setIgnoreEmptyLines(false).get();
+        assertEquals(list("EORECORD:a", "EORECORD:", "EORECORD:b", "EOF:"), lex(format, "a\n\nb\n"));
+    }
+
+    @Test
+    void testIgnoreSurroundingSpaces() throws IOException {
+        final CSVFormat format = CSVFormat.DEFAULT.builder().setIgnoreSurroundingSpaces(true).get();
+        assertEquals(list("TOKEN:a b", "EOF:c!"), lex(format, "  a b  ,  c  "));
+        assertEquals(list("TOKEN:", "EOF:b!"), lex(format, "   ,b"));
+        assertEquals(list("TOKEN:a", "EOF:b!"), lex(format, " \"a\" , b"));
+        assertEquals(list("EORECORD:a", "EOF:"), lex(format, "a  \n"));
+    }
+
+    @Test
+    void testIgnoreSurroundingSpacesWithWhitespaceDelimiter() throws IOException {
+        assertEquals(list("TOKEN:", "TOKEN:", "EOF:a!"), lex(CSVFormat.TDF, " \t\ta"));
+    }
+
+    @Test
+    void testKeepSurroundingSpaces() throws IOException {
+        assertEquals(list("TOKEN: a ", "EOF: b !"), lex(CSVFormat.DEFAULT, " a , b "));
+    }
+
+    @Test
+    void testMultiCharacterDelimiter() throws IOException {
+        final CSVFormat format = CSVFormat.DEFAULT.builder().setDelimiter("||").get();
+        assertEquals(list("TOKEN:a", "TOKEN:b", "EOF:c!"), lex(format, "a||b||c"));
+        assertEquals(list("EOF:a|b!"), lex(format, "a|b"));
+        assertEquals(list("EOF:a|!"), lex(format, "a|"));
+        assertEquals(list("EORECORD:a|", "EOF:"), lex(format, "a|\n"));
+        assertEquals(list("TOKEN:a", "EOF:!"), lex(format, "a||"));
+    }
+
+    @Test
+    void testMultiCharacterDelimiterInsideQuotes() throws IOException {
+        final CSVFormat format = CSVFormat.DEFAULT.builder().setDelimiter("||").get();
+        assertEquals(list("TOKEN:a||b", "EOF:c!"), lex(format, "\"a||b\"||c"));
+    }
+
+    @Test
+    void testEscapedMultiCharacterDelimiter() throws IOException {
+        final CSVFormat format = CSVFormat.DEFAULT.builder().setDelimiter("||").setEscape('\\').get();
+        assertEquals(list("EOF:a||b!"), lex(format, "a\\|\\|b"));
+        assertEquals(list("EOF:a|x!"), lex(format, "a\\|x"));
+        assertEquals(list("TOKEN:a||b", "EOF:c!"), lex(format, "a\\|\\|b||c"));
+    }
+
+    @Test
+    void testFirstEol() throws IOException {
+        for (final String[] c : new String[][] { { "a\r\nb\n", "\r\n" }, { "a\nb\r\n", "\n" }, { "a\rb\n", "\r" } }) {
+            final Lexer lexer = lexer(CSVFormat.DEFAULT, c[0]);
+            assertNull(lexer.getFirstEol());
+            final Token token = new Token();
+            while (token.type != Token.Type.EOF) {
+                token.reset();
+                lexer.nextToken(token);
+            }
+            assertEquals(c[1], lexer.getFirstEol());
         }
     }
 
     @Test
-    void testIsMetaCharCommentStart() throws IOException {
-        try (Lexer lexer = createLexer("#", CSVFormat.DEFAULT.withCommentMarker('#'))) {
-            final int ch = lexer.readEscape();
-            assertEquals('#', ch);
+    void testReadEndOfLine() throws IOException {
+        final Lexer lexer = lexer(CSVFormat.DEFAULT, "x\r\n\n");
+        assertFalse(lexer.readEndOfLine('x'));
+        assertNull(lexer.getFirstEol());
+        final ExtendedBufferedReader reader = new ExtendedBufferedReader(new StringReader("\r\n\n"));
+        final Lexer lexer2 = new Lexer(CSVFormat.DEFAULT, reader);
+        assertTrue(lexer2.readEndOfLine(reader.read()));
+        assertEquals("\r\n", lexer2.getFirstEol());
+        assertEquals('\n', reader.getLastChar());
+        assertTrue(lexer2.readEndOfLine(reader.read()));
+        assertEquals("\r\n", lexer2.getFirstEol());
+    }
+
+    @Test
+    void testReadEndOfLineLoneCrAndLf() throws IOException {
+        final ExtendedBufferedReader reader = new ExtendedBufferedReader(new StringReader("\rx"));
+        final Lexer lexer = new Lexer(CSVFormat.DEFAULT, reader);
+        assertTrue(lexer.readEndOfLine(reader.read()));
+        assertEquals("\r", lexer.getFirstEol());
+        final Lexer lexer2 = lexer(CSVFormat.DEFAULT, "");
+        assertTrue(lexer2.readEndOfLine('\n'));
+        assertEquals("\n", lexer2.getFirstEol());
+        assertFalse(lexer2.readEndOfLine(-1));
+        assertFalse(lexer2.readEndOfLine('\t'));
+    }
+
+    @Test
+    void testReadEscape() throws IOException {
+        final CSVFormat format = CSVFormat.DEFAULT.builder().setEscape('\\').setCommentMarker('#').setDelimiter(";").get();
+        final String chars = "rntbf\r\n\f\t\b\\\"#;xQ";
+        final int[] expected = { '\r', '\n', '\t', '\b', '\f', '\r', '\n', '\f', '\t', '\b', '\\', '"', '#', ';', -1, -1 };
+        final Lexer lexer = lexer(format, chars);
+        for (int i = 0; i < expected.length; i++) {
+            assertEquals(expected[i], lexer.readEscape(), "index " + i);
         }
     }
 
     @Test
-    void testLF() throws Exception {
-        try (Lexer lexer = createLexer("character" + LF + "NotEscaped", formatWithEscaping)) {
-            assertNextToken("character", lexer);
-            assertNextToken("NotEscaped", lexer);
-        }
+    void testReadEscapeEof() {
+        final Lexer lexer = lexer(ESCAPE, "");
+        assertThrows(CSVException.class, lexer::readEscape);
     }
 
-    // encapsulator tokenizer (single line)
     @Test
-    void testNextToken4() throws IOException {
-        /*
-         * file: a,"foo",b a, " foo",b a,"foo " ,b // whitespace after closing encapsulator a, " foo " ,b
-         */
-        final String code = "a,\"foo\",b\na,   \" foo\",b\na,\"foo \"  ,b\na,  \" foo \"  ,b";
-        try (Lexer lexer = createLexer(code, CSVFormat.DEFAULT.withIgnoreSurroundingSpaces())) {
-            assertNextToken(TOKEN, "a", lexer);
-            assertNextToken(TOKEN, "foo", lexer);
-            assertNextToken(EORECORD, "b", lexer);
-            assertNextToken(TOKEN, "a", lexer);
-            assertNextToken(TOKEN, " foo", lexer);
-            assertNextToken(EORECORD, "b", lexer);
-            assertNextToken(TOKEN, "a", lexer);
-            assertNextToken(TOKEN, "foo ", lexer);
-            assertNextToken(EORECORD, "b", lexer);
-            assertNextToken(TOKEN, "a", lexer);
-            assertNextToken(TOKEN, " foo ", lexer);
-            // assertTokenEquals(EORECORD, "b", parser);
-            assertNextToken(EOF, "b", lexer);
-        }
+    void testIsEscapeDelimiter() throws IOException {
+        final CSVFormat format = CSVFormat.DEFAULT.builder().setDelimiter("||").setEscape('\\').get();
+        assertTrue(lexer(format, "|\\|x").isEscapeDelimiter());
+        assertFalse(lexer(format, "|x|").isEscapeDelimiter());
+        assertFalse(lexer(format, "x\\|").isEscapeDelimiter());
+        assertFalse(lexer(format, "|\\x").isEscapeDelimiter());
+        assertFalse(lexer(format, "").isEscapeDelimiter());
+        final ExtendedBufferedReader reader = new ExtendedBufferedReader(new StringReader("|\\|x"));
+        assertTrue(new Lexer(format, reader).isEscapeDelimiter());
+        assertEquals('x', reader.read());
     }
 
-    // encapsulator tokenizer (multi line, delimiter in string)
     @Test
-    void testNextToken5() throws IOException {
-        final String code = "a,\"foo\n\",b\n\"foo\n  baar ,,,\"\n\"\n\t \n\"";
-        try (Lexer lexer = createLexer(code, CSVFormat.DEFAULT)) {
-            assertNextToken(TOKEN, "a", lexer);
-            assertNextToken(TOKEN, "foo\n", lexer);
-            assertNextToken(EORECORD, "b", lexer);
-            assertNextToken(EORECORD, "foo\n  baar ,,,", lexer);
-            assertNextToken(EOF, "\n\t \n", lexer);
-        }
+    void testIsDelimiter() throws IOException {
+        final Lexer single = lexer(CSVFormat.DEFAULT, "");
+        assertTrue(single.isDelimiter(','));
+        assertFalse(single.isDelimiter(';'));
+        assertFalse(single.isDelimiter(-1));
+        final CSVFormat multi = CSVFormat.DEFAULT.builder().setDelimiter("ab").get();
+        assertTrue(lexer(multi, "b").isDelimiter('a'));
+        assertFalse(lexer(multi, "c").isDelimiter('a'));
+        assertFalse(lexer(multi, "").isDelimiter('a'));
+        assertFalse(lexer(multi, "b").isDelimiter('x'));
     }
 
-    // change delimiters, comment, encapsulater
     @Test
-    void testNextToken6() throws IOException {
-        /*
-         * file: a;'b and \' more ' !comment;;;; ;;
-         */
-        final String code = "a;'b and '' more\n'\n!comment;;;;\n;;";
-        final CSVFormat format = CSVFormat.DEFAULT.withQuote('\'').withCommentMarker('!').withDelimiter(';');
-        try (Lexer lexer = createLexer(code, format)) {
-            assertNextToken(TOKEN, "a", lexer);
-            assertNextToken(EORECORD, "b and ' more\n", lexer);
-        }
+    void testCharacterPredicates() {
+        final CSVFormat format = CSVFormat.DEFAULT.builder().setEscape('\\').setCommentMarker('#').get();
+        final Lexer lexer = lexer(format, "");
+        assertTrue(lexer.isCommentStart('#'));
+        assertFalse(lexer.isCommentStart('x'));
+        assertTrue(lexer.isEscape('\\'));
+        assertFalse(lexer.isEscape('x'));
+        assertTrue(lexer.isQuoteChar('"'));
+        assertFalse(lexer.isQuoteChar('x'));
+        assertTrue(lexer.isEndOfFile(-1));
+        assertFalse(lexer.isEndOfFile('x'));
+        assertTrue(lexer.isStartOfLine('\n'));
+        assertTrue(lexer.isStartOfLine('\r'));
+        assertTrue(lexer.isStartOfLine(Constants.UNDEFINED));
+        assertFalse(lexer.isStartOfLine('x'));
+        assertFalse(lexer.isStartOfLine(-1));
     }
 
-    /**
-     * A truncated escaped multi-character delimiter at EOF must not be accepted by reusing the previous escape delimiter
-     * look-ahead in {@link Lexer#isEscapeDelimiter()}.
-     */
     @Test
-    void testPartialEscapedMultiCharacterDelimiterAtEOF() throws IOException {
-        final CSVFormat format = CSVFormat.DEFAULT.builder().setDelimiter("[|]").setEscape('!').get();
-        try (Lexer lexer = createLexer("x![!|!]y![!|", format)) {
-            // The truncated "![!|" is not a delimiter; its escaped delimiter characters unescape individually.
-            assertNextToken(EOF, "x[|]y[|", lexer);
-        }
+    void testDisabledCharactersNeverMatch() {
+        final CSVFormat format = CSVFormat.DEFAULT.builder().setQuote(null).get();
+        final Lexer lexer = lexer(format, "");
+        assertFalse(lexer.isCommentStart('#'));
+        assertFalse(lexer.isEscape('\\'));
+        assertFalse(lexer.isQuoteChar('"'));
+        assertFalse(lexer.isCommentStart(Constants.UNDEFINED + 1));
     }
 
-    /**
-     * Tests <a href="https://issues.apache.org/jira/browse/CSV-324">CSV-324</a>.
-     */
     @Test
-    void testPartialMultiCharacterDelimiterAtEOF() throws IOException {
-        final CSVFormat format = CSVFormat.DEFAULT.builder().setDelimiter("[|]").get();
-        try (Lexer lexer = createLexer("a[|]b[|", format)) {
-            assertNextToken(TOKEN, "a", lexer);
-            assertNextToken(EOF, "b[|", lexer);
-        }
-    }
-
-    /**
-     * A truncated multi-character delimiter at EOF must not be accepted by reusing the look-ahead buffer left dirty by an
-     * earlier non-matching peek in the same token (CSV-324 only cleared the buffer once per token).
-     */
-    @Test
-    void testPartialMultiCharacterDelimiterAtEOFAfterMismatch() throws IOException {
-        final CSVFormat format = CSVFormat.DEFAULT.builder().setDelimiter("[|]").get();
-        // The "[a]" peek leaves ']' in the look-ahead buffer; the trailing "[|" must not match "[|]".
-        final String recordString = "x[a][|";
-        try (Lexer lexer = createLexer(recordString, format)) {
-            assertNextToken(EOF, recordString, lexer);
+    void testTrimTrailingSpaces() {
+        final Lexer lexer = lexer(CSVFormat.DEFAULT, "");
+        final String[][] cases = { { "abc", "abc" }, { "abc  ", "abc" }, { "  abc", "  abc" }, { "a b \t\n", "a b" }, { "   ", "" }, { "", "" }, { "a", "a" },
+                { " ", "" } };
+        for (final String[] c : cases) {
+            final StringBuilder sb = new StringBuilder(c[0]);
+            lexer.trimTrailingSpaces(sb);
+            assertEquals(c[1], sb.toString(), "input '" + c[0] + "'");
         }
     }
 
     @Test
-    void testReadEscapeBackspace() throws IOException {
-        try (Lexer lexer = createLexer("b", CSVFormat.DEFAULT.withEscape('\b'))) {
-            final int ch = lexer.readEscape();
-            assertEquals(BACKSPACE, ch);
+    void testPositionsAndLineNumber() throws IOException {
+        final Lexer lexer = lexer(CSVFormat.DEFAULT, "ab,c\nd");
+        assertEquals(0, lexer.getCharacterPosition());
+        assertEquals(0, lexer.getBytesRead());
+        final Token token = new Token();
+        lexer.nextToken(token);
+        assertEquals(3, lexer.getCharacterPosition());
+        assertEquals(1, lexer.getCurrentLineNumber());
+        lexer.nextToken(token.type == Token.Type.TOKEN ? reset(token) : token);
+        assertEquals(5, lexer.getCharacterPosition());
+        assertEquals(1, lexer.getCurrentLineNumber());
+    }
+
+    private static Token reset(final Token token) {
+        token.reset();
+        return token;
+    }
+
+    @Test
+    void testCloseAndIsClosed() throws IOException {
+        final Lexer lexer = lexer(CSVFormat.DEFAULT, "a");
+        assertFalse(lexer.isClosed());
+        lexer.close();
+        assertTrue(lexer.isClosed());
+    }
+
+    @Test
+    void testBytesReadDelegates() throws IOException {
+        final Lexer lexer = new Lexer(CSVFormat.DEFAULT,
+                new ExtendedBufferedReader(new StringReader("ab,c"), java.nio.charset.StandardCharsets.UTF_8, true));
+        final Token token = new Token();
+        lexer.nextToken(token);
+        assertEquals(3, lexer.getBytesRead());
+    }
+
+    @Test
+    void testNextTokenReturnsItsArgument() throws IOException {
+        final String[] inputs = { "\n", "", "#", "#x\n", "a", "a,b", "\"a\"", "x\n" };
+        for (final String input : inputs) {
+            final Lexer lexer = lexer(COMMENT, input);
+            final Token token = new Token();
+            assertSame(token, lexer.nextToken(token), "input '" + input.replace("\n", "\\n") + "'");
         }
     }
 
     @Test
-    void testReadEscapeFF() throws IOException {
-        try (Lexer lexer = createLexer("f", CSVFormat.DEFAULT.withEscape('\f'))) {
-            final int ch = lexer.readEscape();
-            assertEquals(FF, ch);
-        }
+    void testStaleDelimiterLookAheadIsCleared() throws IOException {
+        final CSVFormat format = CSVFormat.DEFAULT.builder().setDelimiter("abc").get();
+        assertEquals(list("TOKEN:1", "EOF:2ab!"), lex(format, "1abc2ab"));
     }
 
     @Test
-    void testReadEscapeTab() throws IOException {
-        try (Lexer lexer = createLexer("t", CSVFormat.DEFAULT.withEscape('\t'))) {
-            final int ch = lexer.readEscape();
-            assertNextToken(EOF, "", lexer);
-            assertEquals(TAB, ch);
-        }
+    void testStaleEscapedDelimiterLookAheadIsCleared() throws IOException {
+        final CSVFormat format = CSVFormat.DEFAULT.builder().setDelimiter("||").setEscape('\\').get();
+        assertEquals(list("TOKEN:a||b", "EOF:c|!"), lex(format, "a\\|\\|b||c\\|"));
     }
 
     @Test
-    void testSurroundingSpacesAreDeleted() throws IOException {
-        final String code = "noSpaces,  leadingSpaces,trailingSpaces  ,  surroundingSpaces  ,  ,,";
-        try (Lexer lexer = createLexer(code, CSVFormat.DEFAULT.withIgnoreSurroundingSpaces())) {
-            assertNextToken(TOKEN, "noSpaces", lexer);
-            assertNextToken(TOKEN, "leadingSpaces", lexer);
-            assertNextToken(TOKEN, "trailingSpaces", lexer);
-            assertNextToken(TOKEN, "surroundingSpaces", lexer);
-            assertNextToken(TOKEN, "", lexer);
-            assertNextToken(TOKEN, "", lexer);
-            assertNextToken(EOF, "", lexer);
-        }
+    void testEscapedThreeCharacterDelimiter() throws IOException {
+        final CSVFormat format = CSVFormat.DEFAULT.builder().setDelimiter("abc").setEscape('\\').get();
+        assertEquals(list("EOF:xabcy!"), lex(format, "x\\a\\b\\cy"));
+        assertEquals(list("EOF:xa\bcy!"), lex(format, "x\\a\\b\\cy".replace("\\c", "c")));
     }
 
     @Test
-    void testSurroundingTabsAreDeleted() throws IOException {
-        final String code = "noTabs,\tleadingTab,trailingTab\t,\tsurroundingTabs\t,\t\t,,";
-        try (Lexer lexer = createLexer(code, CSVFormat.DEFAULT.withIgnoreSurroundingSpaces())) {
-            assertNextToken(TOKEN, "noTabs", lexer);
-            assertNextToken(TOKEN, "leadingTab", lexer);
-            assertNextToken(TOKEN, "trailingTab", lexer);
-            assertNextToken(TOKEN, "surroundingTabs", lexer);
-            assertNextToken(TOKEN, "", lexer);
-            assertNextToken(TOKEN, "", lexer);
-            assertNextToken(EOF, "", lexer);
-        }
-    }
-
-    @Test
-    void testTab() throws Exception {
-        try (Lexer lexer = createLexer("character" + TAB + "NotEscaped", formatWithEscaping)) {
-            assertNextToken("character" + TAB + "NotEscaped", lexer);
-        }
-    }
-
-    @Test
-    void testTrailingTextAfterQuote() throws Exception {
-        final String code = "\"a\" b,\"a\" \" b,\"a\" b \"\"";
-        try (Lexer lexer = createLexer(code, CSVFormat.Builder.create().setTrailingData(true).get())) {
-            assertNextToken(TOKEN, "a b", lexer);
-            assertNextToken(TOKEN, "a \" b", lexer);
-            assertNextToken(EOF, "a b \"\"", lexer);
-        }
-        try (Lexer parser = createLexer(code, CSVFormat.Builder.create().setTrailingData(false).get())) {
-            assertThrows(IOException.class, () -> parser.nextToken(new Token()));
-        }
-    }
-
-    @Test
-    void testTrimTrailingSpacesZeroLength() throws Exception {
-        final StringBuilder buffer = new StringBuilder("");
-        try (Lexer lexer = createLexer(buffer.toString(), CSVFormat.DEFAULT)) {
-            lexer.trimTrailingSpaces(buffer);
-            assertNextToken(EOF, "", lexer);
-        }
+    void testLineBreakAfterDelimiterWithIgnoredSurroundingSpaces() throws IOException {
+        final CSVFormat format = CSVFormat.DEFAULT.builder().setIgnoreSurroundingSpaces(true).get();
+        assertEquals(list("TOKEN:a", "EORECORD:", "EOF:b!"), lex(format, "a,\nb"));
     }
 }

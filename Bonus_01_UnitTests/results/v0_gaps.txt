@@ -1,0 +1,67 @@
+BR ExtendedBufferedReader.java:303 missed 1/2  } else if (len == EOF) {
+BR CSVParser.java:998 missed 2/6  switch (reusableToken.type) {
+BR Lexer.java:167 missed 1/2  isLastTokenDelimiter = count != EOF;
+BR Lexer.java:219 missed 1/4  if (escapeDelimiterBuf[2 * i] != delimiter[i] || escapeDelimiterBuf[2 * i - 1] != escape) {
+BR Lexer.java:224 missed 1/2  return count != EOF;
+BR Lexer.java:286 missed 1/2  if (line == null) {
+BR Lexer.java:303 missed 1/4  while (Character.isWhitespace((char) c) && !eol) {
+BR CSVFormat.java:1662 missed 5/10  if (ch == 'r' || ch == 'n' || ch == 't' || ch == 'b' || ch == 'f') {
+BR CSVFormat.java:2007 missed 1/12  Objects.equals(quotedNullString, other.quotedNullString) && Objects.equals(recordSeparator, other.recordSepara
+BR CSVFormat.java:2508 missed 1/4  return quoteMode == null || quoteMode == QuoteMode.MINIMAL;
+BR CSVFormat.java:2854 missed 1/2  final int prefixIndex = isDelimiterStraddleEscapable(delimArray) ? indexOfDelimiterPrefix(charSeq, delimArray,
+BR CSVFormat.java:2927 missed 1/6  final boolean isComment = commentMarkerSet && firstChar && c == commentChar;
+BR CSVFormat.java:2934 missed 2/6  if (!straddling && straddleEscapable && lookAheadCount < delimLength - 1 &&
+BR CSVFormat.java:2935 missed 1/2  indexOfDelimiterPrefix(String.valueOf((char) c) + new String(lookAheadBuffer, 0, lookAheadCount), delimArray, 
+BR CSVFormat.java:2938 missed 2/16  if (isCr || isLf || c == escape || quoteSet && c == quote || isDelimiterStart || isComment || straddling) {
+BR CSVFormat.java:2961 missed 1/2  if (pos > start) {
+BR CSVFormat.java:2991 missed 1/5  switch (quoteModePolicy) {
+BR CSVFormat.java:3014 missed 2/8  if (c <= Constants.COMMENT || Character.isWhitespace(c) || isCommentMarkerSet() && c == commentMarker.charValu
+BR CSVFormat.java:3037 missed 1/6  if (isTrimChar(c) || Character.isWhitespace(c) || endsWithDelimiterPrefix(charSeq, delim, delimLength)) {
+BR CSVFormat.java:3089 missed 1/2  final char escape = isEscapeCharacterSet() ? getEscapeChar() : quote;
+BR CSVFormat.java:3096 missed 1/4  if (c == quote || c == escape) {
+BR CSVPrinter.java:270 missed 1/4  if (i + 1 < comment.length() && comment.charAt(i + 1) == LF) {
+
+MU CSVFormat:1663 [NO_COVERAGE] isDelimiterStraddleEscapable : replaced boolean return with true for org/apache/commons/cs || return false;
+MU CSVFormat:1988 [SURVIVED] endsWithDelimiterPrefix : changed conditional boundary || return indexOfDelimiterPrefix(charSeq, delimiter, delimiterLength) >= 
+MU CSVFormat:2414 [SURVIVED] hashCode : Replaced integer multiplication with division || result = prime * result + Arrays.hashCode(headerComments);
+MU CSVFormat:2414 [SURVIVED] hashCode : Replaced integer addition with subtraction || result = prime * result + Arrays.hashCode(headerComments);
+MU CSVFormat:2415 [SURVIVED] hashCode : Replaced integer multiplication with division || result = prime * result + Arrays.hashCode(headers);
+MU CSVFormat:2415 [SURVIVED] hashCode : Replaced integer addition with subtraction || result = prime * result + Arrays.hashCode(headers);
+MU CSVFormat:2416 [SURVIVED] hashCode : Replaced integer addition with subtraction || result = prime * result + Objects.hash(allowMissingColumnNames, autoFl
+MU CSVFormat:2448 [SURVIVED] indexOfDelimiterPrefix : replaced int return with 0 for org/apache/commons/csv/CSVFormat:: || return start;
+MU CSVFormat:2748 [NO_COVERAGE] print : removed call to org/apache/commons/csv/CloseableUtils::closeSuppressing || CloseableUtils.closeSuppressing(writer, failure);
+MU CSVFormat:2865 [SURVIVED] printWithEscapes : changed conditional boundary || if (pos > start) {
+MU CSVFormat:2886 [SURVIVED] printWithEscapes : changed conditional boundary || if (pos > start) {
+MU CSVFormat:2915 [SURVIVED] printWithEscapes : Replaced integer subtraction with addition || final char[] lookAheadBuffer = new char[delimLength - 1];
+MU CSVFormat:2918 [SURVIVED] printWithEscapes : removed call to java/util/Arrays::fill || Arrays.fill(lookAheadBuffer, (char) 0);
+MU CSVFormat:2934 [SURVIVED] printWithEscapes : Replaced integer subtraction with addition || if (!straddling && straddleEscapable && lookAheadCount < delimLength -
+MU CSVFormat:2934 [SURVIVED] printWithEscapes : negated conditional || if (!straddling && straddleEscapable && lookAheadCount < delimLength -
+MU CSVFormat:2934 [SURVIVED] printWithEscapes : changed conditional boundary || if (!straddling && straddleEscapable && lookAheadCount < delimLength -
+MU CSVFormat:2938 [SURVIVED] printWithEscapes : negated conditional || if (isCr || isLf || c == escape || quoteSet && c == quote || isDelimit
+MU CSVFormat:2940 [SURVIVED] printWithEscapes : changed conditional boundary || if (pos > start) {
+MU CSVFormat:2961 [SURVIVED] printWithEscapes : changed conditional boundary || if (pos > start) {
+MU CSVFormat:3089 [SURVIVED] printWithQuotes : negated conditional || final char escape = isEscapeCharacterSet() ? getEscapeChar() : quote;
+MU CSVFormat:3119 [SURVIVED] readObject : removed call to org/apache/commons/csv/CSVFormat::validate || validate();
+MU CSVParser:422 [SURVIVED] parse : removed call to org/apache/commons/csv/CloseableUtils::closeSuppressing || CloseableUtils.closeSuppressing(inputStream, e);
+MU CSVParser:591 [SURVIVED] <init> : removed call to org/apache/commons/csv/CloseableUtils::closeSuppressing || CloseableUtils.closeSuppressing(reader, failure);
+MU CSVPrinter:270 [SURVIVED] printComment : Replaced integer addition with subtraction || if (i + 1 < comment.length() && comment.charAt(i + 1) == LF) {
+MU CSVPrinter:270 [SURVIVED] printComment : changed conditional boundary || if (i + 1 < comment.length() && comment.charAt(i + 1) == LF) {
+MU CSVPrinter:286 [SURVIVED] printComment : removed call to java/util/concurrent/locks/ReentrantLock::unlock || lock.unlock();
+MU CSVPrinter:320 [SURVIVED] printHeaders : removed call to java/util/concurrent/locks/ReentrantLock::unlock || lock.unlock();
+MU CSVPrinter:412 [SURVIVED] printRecord : negated conditional || IOStream.adapt(stream).forEachOrdered(stream.isParallel() ? this::prin
+MU CSVPrinter:415 [SURVIVED] printRecord : removed call to java/util/concurrent/locks/ReentrantLock::unlock || lock.unlock();
+MU CSVPrinter:556 [SURVIVED] printRecords : removed call to java/util/concurrent/locks/ReentrantLock::unlock || lock.unlock();
+MU ExtendedBufferedReader:181 [SURVIVED] getEncodedCharLength : Replaced integer subtraction with addition || return encoder.encode(CharBuffer.wrap(new char[] { lChar, cChar })).li
+MU ExtendedBufferedReader:281 [SURVIVED] read : changed conditional boundary || while (len > 0 && len < length) {
+MU ExtendedBufferedReader:288 [SURVIVED] read : changed conditional boundary || if (encoder != null && len > 0) {
+MU ExtendedBufferedReader:291 [SURVIVED] read : changed conditional boundary || if (len > 0) {
+MU Lexer:159 [SURVIVED] isDelimiter : removed call to java/util/Arrays::fill || Arrays.fill(delimiterBuf, '\0');
+MU Lexer:168 [SURVIVED] isDelimiter : replaced boolean return with true for org/apache/commons/csv/Lexer::isDelimi || return isLastTokenDelimiter;
+MU Lexer:213 [SURVIVED] isEscapeDelimiter : removed call to java/util/Arrays::fill || Arrays.fill(escapeDelimiterBuf, '\0');
+MU Lexer:224 [SURVIVED] isEscapeDelimiter : replaced boolean return with true for org/apache/commons/csv/Lexer::is || return count != EOF;
+MU Lexer:289 [NO_COVERAGE] nextToken : replaced return value with null for org/apache/commons/csv/Lexer::nextToken || return token;
+MU Lexer:382 [SURVIVED] parseEncapsulatedToken : replaced return value with null for org/apache/commons/csv/Lexer: || return token;
+MU Lexer:387 [SURVIVED] parseEncapsulatedToken : replaced return value with null for org/apache/commons/csv/Lexer: || return token;
+MU Lexer:391 [SURVIVED] parseEncapsulatedToken : replaced return value with null for org/apache/commons/csv/Lexer: || return token;
+MU Lexer:408 [SURVIVED] parseEncapsulatedToken : replaced return value with null for org/apache/commons/csv/Lexer: || return token;
+MU Lexer:467 [SURVIVED] parseSimpleToken : replaced return value with null for org/apache/commons/csv/Lexer::parse || return token;
