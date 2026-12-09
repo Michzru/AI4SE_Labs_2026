@@ -11,6 +11,7 @@ Lab assignments for the course *AI for Software Engineering* (2026). Each week i
 | `Week_05_Designing/` | Architecture discussions, ADR, architecture skills | [AGENTS.md](Week_05_Designing/AGENTS.md) |
 | `Week_06_Implementation/` | RAG over a code repo that fills in missing methods | [AGENTS.md](Week_06_Implementation/AGENTS.md) |
 | `Week_08_Dissecting/` | Dissecting the coding assistant (config, commands, skills, MCP, rules) | [AGENTS.md](Week_08_Dissecting/AGENTS.md) |
+| `Week_09_LargeRepository/` | Coding assistant on a large repo: basic, rude, hierarchical AGENTS.md, grep-only; ratings report | [README.md](Week_09_LargeRepository/README.md) |
 
 Every week has assignment files `Task_N.md` (read-only, written by the lecturer) and the student's outputs next to them or in `output/`.
 

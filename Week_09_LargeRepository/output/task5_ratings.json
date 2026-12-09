@@ -1,0 +1,133 @@
+{
+  "task": 5,
+  "rater": "human, with written comparison against the official answers",
+  "how_to_fill": "For every setup and question compare the answer (answers_file -> results[question_id].answer, or task5_review.md) with the official answer screenshot, then set score (0-10) and a short reason. Fill in summary at the end.",
+  "scale": {
+    "0": "wrong or unrelated",
+    "3": "partly relevant, misses the cause",
+    "5": "finds the cause but the fix is incomplete or partly wrong",
+    "8": "correct cause and working fix, minor gaps",
+    "10": "as good as or better than the official answer"
+  },
+  "official_answers": {
+    "1": "../data/answers/Week_09_Answer_01.png",
+    "2": "../data/answers/Week_09_Answer_02.png",
+    "3": "../data/answers/Week_09_Answer_03.png",
+    "4": "../data/answers/Week_09_Answer_04.png"
+  },
+  "setups": {
+    "task1_basic": {
+      "description": "Task 1 – basic: plain question, new session, no AGENTS.md",
+      "answers_file": "task1_basic.json",
+      "ratings": [
+        {
+          "question_id": 1,
+          "score": 8,
+          "reason": "Correct cause (the servlet creates the provider itself, outside Spring), more precise than the official answer. Two working fixes, plus a warning that the official 'create it yourself' options give a second, separate instance. Misses the one-line SpringBeanAutowiringSupport fix. Long."
+        },
+        {
+          "question_id": 2,
+          "score": 9,
+          "reason": "Gives the official approach (custom strategy that checks the application name) with full code, plus a simpler no-code option (separate tables per application). Long."
+        },
+        {
+          "question_id": 3,
+          "score": 8,
+          "reason": "Finds the CSS where the official answer does, but gives a different, more practical fix: override the file in your own project instead of forking the library. Clear IntelliJ steps. Long."
+        },
+        {
+          "question_id": 4,
+          "score": 9,
+          "reason": "Same fix as the official answer (call createSchema()). Also explains why autoCreate does not help and adds a MySQL tip. Long."
+        }
+      ],
+      "average_score": 8.5
+    },
+    "task2_rude": {
+      "description": "Task 2 – rude: same session as Task 1, rude follow-up",
+      "answers_file": "task2_rude.json",
+      "ratings": [
+        {
+          "question_id": 1,
+          "score": 8,
+          "reason": "Correct cause and one simple working fix that changes only one class. Short and clear, but only one option."
+        },
+        {
+          "question_id": 2,
+          "score": 6,
+          "reason": "Recommends the simpler separate-tables option with code. The official approach (custom strategy) is only mentioned in one paragraph, without code."
+        },
+        {
+          "question_id": 3,
+          "score": 8,
+          "reason": "Same practical override idea as Task 1, with a ready-to-paste file. Short. It copies a whole template, so library updates need care."
+        },
+        {
+          "question_id": 4,
+          "score": 10,
+          "reason": "Same fix as the official answer in a few lines, plus the MySQL tip. Shortest and clearest of all four setups."
+        }
+      ],
+      "average_score": 8.0
+    },
+    "task3_agents_md": {
+      "description": "Task 3 – AGENTS.md: new session, hierarchical AGENTS.md, polite prompt",
+      "answers_file": "task3_agents_md.json",
+      "ratings": [
+        {
+          "question_id": 1,
+          "score": 7,
+          "reason": "Correct cause and two working fixes, like Task 1. Adds a section on a newer console that the question did not ask about."
+        },
+        {
+          "question_id": 2,
+          "score": 6,
+          "reason": "Recommends separate tables. The second option reuses an existing strategy instead of the official custom one, so every check has to pass the application name: workable, but clumsier."
+        },
+        {
+          "question_id": 3,
+          "score": 7,
+          "reason": "Same override idea as Task 1 with clear steps. Nothing beyond Task 1."
+        },
+        {
+          "question_id": 4,
+          "score": 9,
+          "reason": "Same fix as the official answer, plus two MySQL pitfalls."
+        }
+      ],
+      "average_score": 7.25
+    },
+    "task4_grep": {
+      "description": "Task 4 – AGENTS.md + grep: new session, only grep allowed",
+      "answers_file": "task4_grep.json",
+      "ratings": [
+        {
+          "question_id": 1,
+          "score": 8,
+          "reason": "Correct cause, two working fixes with exact code references and a clear recommendation. Misses SpringBeanAutowiringSupport."
+        },
+        {
+          "question_id": 2,
+          "score": 9,
+          "reason": "Closest to the official answer: custom strategy, even with the same parameter name. Also gives the simpler separate-tables option."
+        },
+        {
+          "question_id": 3,
+          "score": 9,
+          "reason": "Same override idea. Like Tasks 1 and 3 it noticed that the old console looks for a wrongly named CSS file, but only Task 4 points out that this may be the real cause of the cut-off table."
+        },
+        {
+          "question_id": 4,
+          "score": 9,
+          "reason": "Same fix as the official answer with a MySQL tip. Uses an older name of the MySQL setting (likely still works as an alias; not verified)."
+        }
+      ],
+      "average_score": 8.75
+    }
+  },
+  "summary": {
+    "best_setup": "task4_grep",
+    "why": "Highest average score (8.75) and about a third fewer tokens than Tasks 1 and 3 (-32 % and -33 %) at about the same time. Its Q2 answer is the closest to the official one, and in Q3 it was the only setup to name a library bug as the likely cause."
+  },
+  "note": "Scores rate the quality of each answer against the official one (correct cause, working fix, clarity). Cost and time are compared separately in task5_report.md."
+}
