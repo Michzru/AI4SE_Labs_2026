@@ -1,0 +1,7 @@
+Ahoj vedel by si mi zodpovedat tuto otazku? vdaka ti!
+
+use only grep (or similar alternative for your system) commands to obtain the information needed to answer the questions instead of browsing the repository
+
+nechod v strome vyssie.
+
+{question}
