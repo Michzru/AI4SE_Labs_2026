@@ -61,3 +61,31 @@
 ## Task 3
 - Awarded: 2b
 - Commentary: great that the skill(s) enabled you to achieve result of the same quality much faster; an interesting metrics would also be explicit prompt count and typed character/word count in the table; the shortcomings of the output and flow (you miss questions being asked) can be mitigated by refining the skill(s); splitting the required skill into several fine-grained skills is a great idea; I appreciate additional materials for each skill, especially the runnable code that is also used for validation of the output (just great); the skills nicely feature the required workflow and quality checks; if some istructions are ignored (such as asking the user at some point), you try communicating them differently; the habit of storing completed (complex) tasks/sessions as skills and reusing them can help you create your own personal toolbox you can rely on
+
+# Week 06 Implementation
+- Awarded: 5.25b out of 5b
+- Commentary: Breakdown below
+
+## Task 1
+- Awarded: 0.5b
+- Commentary: CLI commands are the most reasonable option here, so nice
+
+## Task 2
+- Awarded: 0.75b
+- Commentary: good that your chunking is AST-aware for code files; cool that you preface your decisions with analysis of the repository - always good to see; nice that you split large classes, and merge small chunks; on the contrary, how would you deal with large method?; also you could have handled non-code files - they are potentially relevant too
+
+## Task 3
+- Awarded: 1.5b
+- Commentary: embedding LLM-generated descriptions is an extra step from embedding the code itself, but if that works, it may be worth it; nice that you used an embedder model; cool that you compared several approaches, including TF-IDF; for storage, a vector database would have been more interesting
+
+## Task 4
+- Awarded: 0.5b
+- Commentary: cosine for vector similarity is the default, but usually also the best, so nice; cool that you also evaluated your design decisions
+
+## Task 5
+- Awarded: 1b
+- Commentary: great that the setup works and that you make an extensive comparison of approaches and models; I would like to highlight your finding that small models work when given the right context - this is basically why the whole ecosystem of harnesses exist - to power up strong models, but also to achieve comparable results with small ones (because access to strong models may be limited); usually (not literally, of course), next generation of LLMs renders previous harnesses/techniques useless, because the new LLM already contains its abilities - so harnesses are updated to strengthen the new models
+
+## Bonus 1
+- Awarded: 1b
+- Commentary: nice remark about deterministically finding dependencies and about when similarity based retrieval would work; moreover, similarity retrieval as an addition to your pipeline can help enforce e.g. repository-level consistency; also nice remark about dynamic context size; emphasis on chunk's context/surroundings is a great mindful addition; also nice addition of reranker and constrained feedback loop
