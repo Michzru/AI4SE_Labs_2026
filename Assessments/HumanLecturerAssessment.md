@@ -89,3 +89,37 @@
 ## Bonus 1
 - Awarded: 1b
 - Commentary: nice remark about deterministically finding dependencies and about when similarity based retrieval would work; moreover, similarity retrieval as an addition to your pipeline can help enforce e.g. repository-level consistency; also nice remark about dynamic context size; emphasis on chunk's context/surroundings is a great mindful addition; also nice addition of reranker and constrained feedback loop
+
+# Week 08 Dissecting
+- Awarded: 5.75b out of 5b
+- Commentary: task 2 - note that claude code also supports invoking skills as slash commands; task 4 - I would consider output styles and subagents as valid options for this task, I also found https://github.com/anthropics/claude-code/issues/27359 but perhaps overkill for this lab, but you gave us no example of any of the options you listed; task 6 - it would be interesting to investigate why subagents did not respect the rule (I would consider any Claude to be powerful enough to respect defined rules); task 10 - cool that you do not have to rely on copy-pasting between different harnesses/interfaces, although I assume this constrains you to Claude, so you could easily perform cross-check/comparison/invocation of different models (from different vendors/families I mean), althought with powerhouse like Claude you likely do not really need it, after consultations with Claude, do you also store the plan as a plan file on disk? Might be worth looking into
+
+## Task 1 - System prompt
+- Awarded: 0.5b
+
+## Task 2 - Slash command
+- Awarded: 0.5b
+
+## Task 3 - AGENTS.md
+- Awarded: 0.5b
+
+## Task 4 - Profile / mode
+- Awarded: 0.25b
+
+## Task 5 - Skill
+- Awarded: 0.5b
+
+## Task 6 - Subagents
+- Awarded: 0.5b
+
+## Task 7 - MCP tools
+- Awarded: 0.5b
+
+## Task 8 - Rules
+- Awarded: 0.5b
+
+## Task 9 - Stored configuration
+- Awarded: 1b
+
+## Task 10 - Bonus: typical LLM workflow
+- Awarded: 1b
