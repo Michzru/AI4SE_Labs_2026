@@ -123,3 +123,22 @@
 
 ## Task 10 - Bonus: typical LLM workflow
 - Awarded: 1b
+
+# Week 09 Large Repository
+- Awarded: 5b out of 5b
+- Commentary: the rude prompt is exactly as rude as I hoped; nice that your ratings also feature explanations; cool that you measure and persist such detailed telemetry during the experiments - great grounds for detailed analysis in the end (well, maybe out of scope for these labs, but very on point e.g. for thesis); your basic setup is so powerful that other approaches hinder the quality rather than improve it - some more difficult task where your basic setup struggles might be more interesting to observe; your remark about rude's cost is on point - as rude is more of a correctional mechanism rather than standalone approach - so if used as standalone approach, costs of preceeding session ('basic', in our case) should be added to its costs; do you know for sure that the provided answers came from human?; seems like grep search suits your setup - seems to be the general trend for Claude in this lab - especially in terms of costs; the rude mostly helps when your agent jams and refuses to respect some rules or constraints (recently, mine refused to stop trying to access external directories despite repeated instructions not to until I wrote 'F*ck!!!'); the experiment's size/relevance is limited, the assignment was trying to be mindful of your tokens, hopefully you will keep these approaches in mind in future
+
+## Task 1 - Basic
+- Awarded: 1b
+
+## Task 2 - Rude
+- Awarded: 1b
+
+## Task 3 - Hierarchic Agents.md
+- Awarded: 1b
+
+## Task 4 - Hierarchic Agents.md + Grep
+- Awarded: 1b
+
+## Task 5 - Comparison
+- Awarded: 1b
